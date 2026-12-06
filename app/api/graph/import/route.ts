@@ -20,7 +20,7 @@
  * healthy. The dock's chips + graph refetch track progress live through
  * /api/graph/status, as with session runs.
  */
-import { convertPdf, extraction, joinPages, NotesImportError, sourceDirectory } from "@/src/server";
+import { convertPdf, extraction, joinPages, NotesImportError, ocrPdfPages, sourceDirectory } from "@/src/server";
 import { IMPORT_EXTENSIONS, MAX_IMPORT_BODY_BYTES, MAX_IMPORT_BYTES, UNSUPPORTED_TYPE_MESSAGE, validNotesPath } from "@/lib/notes-import-limits.ts";
 import { FormBodyLimitError, readBoundedFormData } from "@/lib/bounded-form-data.ts";
 import {
@@ -72,11 +72,33 @@ async function readNotesFile(file: File): Promise<NotesFile> {
 		case "too-long":
 			return { kind: "refused", error: "Too long. Max 1,000 pages." };
 		case "converted": {
-			const text = joinPages(pdf.pages);
-			if (!text) return { kind: "refused", error: "OCR not supported yet." };
-			const skipped = pdf.pages.filter((page) => page.kind === "image-only").length;
-			const omission = skipped > 0 ? ` Skipped ${skipped} image-only ${skipped === 1 ? "page" : "pages"}; OCR is not supported.` : "";
-			return { kind: "notes", text, notice: `Scanned pages may have errors.${omission}` };
+			const imageOnlyPages = pdf.pages.filter((page) => page.kind === "image-only");
+			let pages = pdf.pages;
+			let ocrCount = 0;
+			let ocrTruncated = 0;
+			if (imageOnlyPages.length > 0) {
+				try {
+					const ocr = await ocrPdfPages(bytes, imageOnlyPages.map((p) => p.number));
+					if (ocr.usedVision && ocr.pages.size > 0) {
+						ocrCount = ocr.pages.size;
+						ocrTruncated = ocr.truncated;
+						pages = pdf.pages.map((p) => {
+							const md = ocr.pages.get(p.number);
+							return md ? { number: p.number, kind: "text" as const, markdown: md } : p;
+						});
+					}
+				} catch {
+					// Vision OCR failure falls back to existing image-only notice.
+				}
+			}
+			const text = joinPages(pages);
+			if (!text) return { kind: "refused", error: "No extractable text. Configure a Vision model to enable OCR for scanned PDFs." };
+			const skipped = pages.filter((page) => page.kind === "image-only").length;
+			const parts: string[] = [];
+			if (ocrCount > 0) parts.push(`Transcribed ${ocrCount} scanned ${ocrCount === 1 ? "page" : "pages"} with Vision OCR.`);
+			else parts.push("Scanned pages may have errors.");
+			if (skipped > 0) parts.push(`Skipped ${skipped} image-only ${skipped === 1 ? "page" : "pages"}${ocrTruncated > 0 ? ` (${ocrTruncated} over OCR page cap)` : ""}.`);
+			return { kind: "notes", text, notice: parts.join(" ") };
 		}
 	}
 }

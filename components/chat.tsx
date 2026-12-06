@@ -270,6 +270,7 @@ export function Chat({
 	initiallyInFlight,
 	initiallyCompacting = false,
 	initialConfigured = false,
+	initialSkipProbe = false,
 	kind = "teach",
 }: {
 	chatId: string;
@@ -294,6 +295,7 @@ export function Chat({
 	 *  it (BYOK, owner 2026-09-22). The server gate stays the truth; this
 	 *  only decides whether the pill rides the composer. */
 	initialConfigured?: boolean;
+	initialSkipProbe?: boolean;
 }) {
 	// Reattach plumbing (background-turn runner wave): the hook holds the
 	// settled terminal's callback — a stable ref assigned below, once
@@ -321,7 +323,7 @@ export function Chat({
 	const submissionMounted = useRef(true);
 	useEffect(() => { submissionMounted.current = true; return () => { submissionMounted.current = false; submissionRunner.dispose(); }; }, [submissionRunner]);
 	useEffect(() => () => submissionRunner.dispose(), [surfaceTarget, submissionRunner]);
-	const inputViewReader = useRef<(() => PluginSessionViewInput) | null>(null) as SessionInputViewReader;
+	const [inputViewReader] = useState<SessionInputViewReader>(() => ({ current: null }));
 	const refreshPluginActions = useRef<(() => void) | null>(null);
 	const notifyViewChanged = useCallback(() => { if (submissionMounted.current) refreshPluginActions.current?.(); }, []);
 	inputViewReader.changed = notifyViewChanged;
@@ -368,6 +370,7 @@ export function Chat({
 	// its 2.5s poll is only a backstop.
 	const [titleText, setTitleText] = useState(title);
 	const [renaming, setRenaming] = useState(false);
+	const [skippedProbe, setSkippedProbe] = useState(initialSkipProbe);
 	const [titleDraft, setTitleDraft] = useState("");
 	const titleInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1646,6 +1649,7 @@ export function Chat({
 						<>
 							<input
 								ref={titleInputRef}
+								dir="auto"
 								value={titleDraft}
 								onChange={(e) => setTitleDraft(e.target.value)}
 								onKeyDown={(e) => {
@@ -1686,7 +1690,8 @@ export function Chat({
 								setRenaming(true);
 							}}
 							data-plugin-chrome-title
-							className="lh-no-drag -mx-1.5 min-w-4 shrink cursor-text truncate rounded-md px-1.5 text-left font-title text-3xl tracking-tight transition-colors hover:bg-accent"
+							dir="auto"
+							className="lh-no-drag -mx-1.5 min-w-4 shrink cursor-text truncate rounded-md px-1.5 text-start font-title text-3xl tracking-tight transition-colors hover:bg-accent"
 						>
 							{titleText}
 							</button>
@@ -1736,7 +1741,30 @@ export function Chat({
 							Practice
 						</span>
 					) : (
-						<PhaseChip phase={phases.at(-1) ?? "probe"} />
+						<>
+							<PhaseChip phase={skippedProbe ? "plan" : (phases.at(-1) ?? "probe")} />
+							{!skippedProbe && (phases.at(-1) ?? "probe") === "probe" && (
+								<button
+									type="button"
+									data-testid="skip-probe-button"
+									onClick={async () => {
+										const res = await fetch(`/api/chats/${chatId}`, {
+											method: "PUT",
+											headers: { "Content-Type": "application/json" },
+											body: JSON.stringify({ skipProbe: true }),
+										});
+										if (res.ok) {
+											setSkippedProbe(true);
+											void prepareText("از صفر شروع کن و مستقیم تدریس را با نقشهٔ راه شروع کن.");
+										}
+									}}
+									title="رد کردن سوالات سنجش سطح و شروع مستقیم تدریس از صفر"
+									className="lh-no-drag shrink-0 rounded-md border border-border/70 bg-card px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-foreground active:scale-[0.97]"
+								>
+									Skip to teaching
+								</button>
+							)}
+						</>
 					)}
 					<PluginSessionTopBarActions readContext={actionContext} captureContext={captureActionContext} refreshRef={refreshPluginActions} />
 				</TopBar>
@@ -2501,9 +2529,9 @@ export function DockOverlay({
 	const readingInputRef = useRef<HTMLDivElement>(null);
 	const ownsDock = !!pending || !!pluginQuestion || unreadablePlugin || !!practice;
 	const initialPendingRef = useRef(pendingId);
-	const nativeViewReader = useRef<(() => NativeQuestionViewState) | null>(null) as ViewReaderRef<NativeQuestionViewState>;
-	const practiceViewReader = useRef<(() => string) | null>(null) as ViewReaderRef<string>;
-	const customViewReader = useRef<(() => { available: boolean }) | null>(null) as ViewReaderRef<{ available: boolean }>;
+	const [nativeViewReader] = useState<ViewReaderRef<NativeQuestionViewState>>(() => ({ current: null }));
+	const [practiceViewReader] = useState<ViewReaderRef<string>>(() => ({ current: null }));
+	const [customViewReader] = useState<ViewReaderRef<{ available: boolean }>>(() => ({ current: null }));
 	nativeViewReader.changed = practiceViewReader.changed = customViewReader.changed = viewReader?.changed;
 
 	// Teach-question ARRIVAL state, applied during render — BEFORE the
@@ -2875,7 +2903,7 @@ export function DockOverlay({
 							claim={revealPending}
 						/>
 					)}
-					<div ref={shellRef} data-attachment-composer="" className="pointer-events-auto overflow-hidden rounded-2xl border bg-card shadow-lg">
+					<div ref={shellRef} data-attachment-composer="" className="pointer-events-auto overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-xl">
 						{preparationStatus}
 						{/* Include descendant margins (notably practice thinking's
 						    bottom margin) in the natural content measurement. */}

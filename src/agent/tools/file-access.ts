@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { PATHS } from "../../../config.ts";
 
 /** Learner-source policy seam, based on lickbot's #157. The server supplies
  * current preferences per operation; agents never import the settings store.
@@ -93,6 +94,10 @@ export function resolvePolicy(policy: FileAccessPolicy = fileAccessPolicy()): Re
  * fs-shared runs its mandatory named AND canonical denials before this gate. */
 export function guardSourcePath(absolute: string, policy: ResolvedFileAccessPolicy = resolvePolicy()): string {
 	const real = realSourcePath(absolute);
+	const coursesFilesRoot = realSourcePath(path.join(/* turbopackIgnore: true */ PATHS.courses, "files"));
+	if (isWithin(real, coursesFilesRoot)) {
+		return real;
+	}
 	if (policy.restricted && !policy.folders.some((folder) => isWithin(real, folder))) {
 		throw new Error(
 			`Access denied: ${absolute} is outside the allowed folders, or no allowed folders are available. ` +

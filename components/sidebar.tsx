@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MenuShell } from "@/components/menu-shell";
 import { DeleteSessionDialog } from "@/components/delete-session-dialog";
 import type { ChatDeleteMode, ThemeMode } from "@/src/core";
-import { DumbbellIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { DumbbellIcon, GraduationCapIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon, SparklesIcon } from "lucide-react";
 import { ActivitySection } from "@/components/activity-dock";
 import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { LhMark } from "@/components/lh-mark";
@@ -330,7 +330,7 @@ export function SessionRow({
 				    the meta line below stays JetBrains Mono (machine data). One
 				    rule, finally applied to the picker too (owner, typography
 				    round): mono = chrome, Source Sans = human words. */}
-				<span className="block truncate font-prose text-(length:--lh-prose-size)">{chat.title}</span>
+				<span dir="auto" className="block truncate font-prose text-(length:--lh-prose-size)">{chat.title}</span>
 				<span className="block text-xs text-muted-foreground">{sessionMeta(chat)}</span>
 			</span>
 			{/* The dumbbell rides the FAR RIGHT (owner round 6, 2026-10-05) —
@@ -653,7 +653,7 @@ function SessionsSidebar() {
 
 	return (
 		<aside
-			className={cn("sidebar-motion shrink-0 overflow-hidden duration-200", open ? "w-72" : "w-0")}
+			className={cn("sidebar-motion sticky top-0 h-dvh shrink-0 overflow-hidden duration-200", open ? "w-72" : "w-0")}
 			aria-hidden={!open}
 		>
 			<div className="flex h-full w-72 flex-col border-r bg-background">
@@ -680,9 +680,10 @@ function SessionsSidebar() {
 						<Link
 							href="/"
 							aria-label="Home"
-							className="lh-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
+							className="lh-no-drag flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
 						>
-							<LhMark className="size-6" />
+							<LhMark className="size-5 shrink-0" />
+							<span className="font-prose text-sm font-semibold tracking-tight">LearnHarness</span>
 						</Link>
 					</Hint>
 					<Hint label="Close sidebar" action="toggle-sidebar">
@@ -698,17 +699,17 @@ function SessionsSidebar() {
 					</Hint>
 				</div>
 
-				{/* Core doors always lead explicit plugin sidebar placements. */}
+				{/* ChatGPT-style top navigation: primary workspace doors. */}
 				<PluginSidebarActions>
 					<button
 						type="button"
 						data-testid="new-session"
-						title="Teaching"
+						title="New teaching session"
 						onClick={() => void newSession()}
-						className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						className="flex min-w-0 w-full items-center gap-2.5 rounded-lg bg-accent/55 px-2.5 py-2 font-prose text-sm font-medium text-foreground transition-colors hover:bg-accent active:scale-[0.98]"
 					>
-						<PlusIcon className="size-3 shrink-0" />
-						<span className="min-w-0 truncate">Teaching</span>
+						<PlusIcon className="size-4 shrink-0" />
+						<span className="min-w-0 truncate">New chat</span>
 						<span className="sr-only">create a new teaching session</span>
 					</button>
 					<button
@@ -716,18 +717,41 @@ function SessionsSidebar() {
 						data-testid="new-session-practice"
 						title="Practice"
 						onClick={() => router.push("/chat/new?mode=practice")}
-						className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						className="flex min-w-0 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-prose text-sm text-foreground/85 transition-colors hover:bg-accent hover:text-foreground active:scale-[0.98]"
 					>
-						<DumbbellIcon className="size-3 shrink-0" />
+						<DumbbellIcon className="size-4 shrink-0 text-muted-foreground" />
 						<span className="min-w-0 truncate">Practice</span>
 						<span className="sr-only">create a new practice session</span>
 					</button>
+					<button
+						type="button"
+						data-testid="courses-entry"
+						onClick={() => router.push("/courses")}
+						className={cn(
+							"flex min-w-0 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-prose text-sm text-foreground/85 transition-colors hover:bg-accent hover:text-foreground active:scale-[0.98]",
+							pathname === "/courses" && "bg-accent font-medium text-foreground",
+						)}
+					>
+						<GraduationCapIcon className="size-4 shrink-0 text-muted-foreground" />
+						<span className="min-w-0 truncate">Courses</span>
+					</button>
+					<button
+						type="button"
+						data-testid="skills-entry"
+						onClick={() => router.push("/skills")}
+						className={cn(
+							"flex min-w-0 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-prose text-sm text-foreground/85 transition-colors hover:bg-accent hover:text-foreground active:scale-[0.98]",
+							pathname === "/skills" && "bg-accent font-medium text-foreground",
+						)}
+					>
+						<SparklesIcon className="size-4 shrink-0 text-muted-foreground" />
+						<span className="min-w-0 truncate">Skills & Vibe</span>
+					</button>
 				</PluginSidebarActions>
 
-				<div className="mx-3 mb-2 flex items-center gap-2">
-					<span className="text-xs uppercase tracking-widest text-muted-foreground/70">Sessions</span>
+				<div className="mx-3 mb-2 mt-1 flex flex-col gap-2">
 					<Hint label="Search sessions" action="sessions-search" side="bottom">
-					<span className="relative flex-1">
+					<span className="relative block">
 						<Input
 							ref={searchRef}
 							data-testid="session-search"
@@ -738,16 +762,6 @@ function SessionsSidebar() {
 								// a stale walk index would point at the wrong row.
 								setKbdIndex(null);
 							}}
-							// THE SEARCH OWNS THE WALK (owner, 2026-10-10 — the
-							// retired Alt+↑/↓/↵ cycle's successor): ↑/↓ cycle the
-							// filtered rows (wrap), Enter opens the walked row —
-							// or the FIRST match when nothing is walked (the
-							// quick-open pattern) — then blurs (focus returns to
-							// the app per the Enter law; the query stays for
-							// re-searching). Esc leaves the search (owner,
-							// keyboard wave): blur back to normal, and claim the
-							// key so the window Esc chain (dictation / abort)
-							// doesn't also fire.
 							onKeyDown={(e) => {
 								if (e.key === "Escape") {
 									if (!interactions.isElementEligible(e.currentTarget)) return;
@@ -756,12 +770,10 @@ function SessionsSidebar() {
 									e.currentTarget.blur();
 									return;
 								}
-								// Modified keys belong to the surface (⇧↵ etc.).
 								if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
 								const n = shown?.length ?? 0;
 								if (n === 0) return;
 								if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-									// The rows move, not the caret.
 									e.preventDefault();
 									const dir = e.key === "ArrowDown" ? 1 : -1;
 									setKbdIndex((i) =>
@@ -778,13 +790,14 @@ function SessionsSidebar() {
 									e.currentTarget.blur();
 								}
 							}}
-							placeholder="Search…"
+							placeholder="Search chats…"
 							aria-label="Search sessions"
-							className="h-6 rounded-sm border-border bg-background pl-6 text-xs placeholder:text-muted-foreground/60"
+							className="h-8 rounded-lg border-border/60 bg-background/70 pl-7 font-prose text-xs placeholder:text-muted-foreground/60"
 						/>
-						<SearchIcon className="pointer-events-none absolute left-1.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground/70" />
+						<SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
 					</span>
 					</Hint>
+					<span className="px-1 font-prose text-xs font-medium text-muted-foreground/70">Recents</span>
 				</div>
 
 				{/* The three-way filter, HEADING THE LIST (owner round 8b,
@@ -856,15 +869,15 @@ function SessionsSidebar() {
 					{/* Settings entry (settings-app wave): same row language as
 					    New session — quiet, bottom-pinned, opens the centered
 					    dialog (also mod+, in the keyboard registry). */}
-					<div className="px-3 pb-3 pt-1">
+					<div className="border-t border-border/50 px-3 py-2.5">
 						<Hint label="Settings" action="open-settings" side="right">
 							<button
 								type="button"
 								onClick={() => openSettings()}
 								data-testid="settings-entry"
-								className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+								className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-prose text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:scale-[0.98]"
 							>
-								<SettingsIcon className="size-3" />
+								<SettingsIcon className="size-4" />
 								Settings
 							</button>
 						</Hint>

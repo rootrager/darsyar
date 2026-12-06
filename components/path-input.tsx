@@ -44,7 +44,7 @@ type Controller = {
  * views of it. React never reconciles the editable DOM after a native mutation.
  */
 export const PathInput = React.forwardRef<HTMLDivElement, PathInputProps>(function PathInput({
-	value, onValueChange, placeholder, autoFocus, defaultDropTarget = false, fileInsertion = true, singleLine = false, className,
+	value, onValueChange, placeholder, autoFocus, defaultDropTarget = false, fileInsertion = true, singleLine = false, className, dir,
 	onKeyDown, onFocus, onBlur, onInput, onPaste, onCopy, onCut,
 	onCompositionStart, onCompositionEnd, ...props
 }, forwardedRef) {
@@ -321,6 +321,7 @@ export const PathInput = React.forwardRef<HTMLDivElement, PathInputProps>(functi
 		<div
 			{...props}
 			ref={rootRef}
+			dir={dir ?? "auto"}
 			role="textbox"
 			aria-label={props["aria-label"] ?? placeholder}
 			aria-multiline={singleLine ? "false" : "true"}

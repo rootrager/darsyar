@@ -26,7 +26,8 @@ import type { ChatSettings } from "@/src/core";
  */
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
-	if (!getChat(id)) return Response.json({ error: "Not found" }, { status: 404 });
+	const existing = getChat(id);
+	if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
 
 	const body = await req.json().catch(() => null);
 	const parsed = parseSettingsBody(body);
@@ -37,12 +38,12 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 		return Response.json({ error: verdict.error, supported: verdict.supported }, { status: 400 });
 	}
 
-	// Replace-whole persists the validated, level-clamped object — no
-	// merges, so a stale client can never resurrect a cleared override.
-	// Clamp-on-write (owner, interlude 2026-09-22): a pinned thinking
-	// level never rejects — it clamps to the named model's nearest
-	// supported (body model, else the record's strong slot).
 	const settings = clampChatLevel(parsed.settings, effectiveSettings().models.strong);
-	stores.chatStore.saveSettings(id, settings);
-	return Response.json({ settings });
+	const merged: ChatSettings = {
+		...settings,
+		...(existing.settings?.skipProbe ? { skipProbe: true } : {}),
+		...(existing.settings?.courseId ? { courseId: existing.settings.courseId } : {}),
+	};
+	stores.chatStore.saveSettings(id, merged);
+	return Response.json({ settings: merged });
 }

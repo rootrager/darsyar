@@ -1,3 +1,9 @@
+<p align="center"><strong>DarsYar (درسیار) — An AI self-study & exam-prep harness for Persian-speaking students.</strong></p>
+
+<p align="center">Built on <a href="https://github.com/amosblomqvist/learnharness">LearnHarness</a> (AGPL-3.0) with Persian RTL/bidi UI, Vazirmatn typography, Skills & Vibe Check, Courses & Handout Hub, Vision PDF OCR, Jalali Exam Countdown, Exam Mode, Mistake Log, and Self-Study From Zero.</p>
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lh_banner_dark.png">

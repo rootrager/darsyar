@@ -67,6 +67,10 @@ export interface ChatSettings {
 	/** pi thinking level — must be in the chosen model's supported list
 	 *  (getSupportedThinkingLevels; enforced by the settings route). */
 	thinkingLevel?: ThinkingLevel;
+	/** Self-Study from zero: skip the diagnostic Prober phase and launch the Teacher from turn 1. */
+	skipProbe?: boolean;
+	/** Optional course ID linking this session to a course's attached skills and mistake log. */
+	courseId?: string;
 }
 
 

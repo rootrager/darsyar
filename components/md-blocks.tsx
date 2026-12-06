@@ -357,6 +357,7 @@ export function MarkdownBlockquote(props: ComponentProps<"blockquote"> & ExtraPr
 		// (owner report, 2026-10-07).
 		return (
 			<blockquote
+				dir="auto"
 				{...rest}
 				className="my-4 border-l-4 border-muted-foreground/30 pl-4 text-muted-foreground italic"
 				data-streamdown="blockquote"

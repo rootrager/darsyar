@@ -58,6 +58,9 @@ import { persistTurn, triggerExtraction, TurnPersistenceError } from "./turn-ser
 import { hasProbeDone, hasUnresolvedQuestion, pendingPluginQuestionOf, pluginQuestionCallsOf, questionCallsOf } from "../core/native-messages.ts";
 import { samePluginQuestionOccurrence } from "../core/plugin-questions.ts";
 import { composeInstructions } from "../agent/teacher-agent.ts";
+import { activeSkillsAppendix } from "./skills.ts";
+import { activeVibeAppendix } from "./vibe.ts";
+import { activeCourseMistakesAppendix, getCourseById } from "./courses.ts";
 import { ensureCompacted, kickCompaction, effectiveThresholdTokens, projectedContextTokens, compactionInFlight } from "./compaction.ts";
 import { COMPACTION_RESERVE_TOKENS } from "../core/compaction.ts";
 import { catalogContextLimits, refreshConnectionCatalog } from "./model-catalog.ts";
@@ -640,7 +643,15 @@ export async function handleChatInput(
 	// the session is still probing: build the PROBER (quiz/ask + probe_done).
 	// Both share this whole composition (write-ahead persist, liveness,
 	// steers, usage, extraction) — only the agent differs.
-	const teaching = hasProbeDone(agentMessages);
+const SELF_STUDY_FROM_ZERO_PROMPT = [
+	"## Self-Study From Zero Mode (شروع از صفر بدون سنجش اولیه)",
+	"- The learner is doing self-study from scratch (did not attend class and has no prior mastery of this topic). Diagnostic probing has been intentionally skipped.",
+	"- Do NOT quiz or test them on material you have not taught yet.",
+	"- Start immediately by creating a clear, structured learning plan (`plan_init`) grounded in their handouts/topic, then teach step-by-step from the fundamentals with simple intuition and worked examples.",
+	"- Only ask a quick comprehension check AFTER explaining a concept, never before.",
+].join("\n");
+
+	const teaching = record.settings?.skipProbe === true || hasProbeDone(agentMessages);
 	// BYOK (owner, 2026-09-22): the conversation chain was resolved by the
 	// turn gate above (chat.model override → strong slot → refused) — the
 	// engine build is pure from here; thinking levels clamp natively.
@@ -725,6 +736,20 @@ export async function handleChatInput(
 		// point as the tool delta — the agent layer composes the system
 		// prompt fresh per turn, swapping in any enabled override segments.
 		promptSwitches: effective.agent.prompts,
+		extraInstructions: (() => {
+			const parts: string[] = [];
+			if (record.settings?.skipProbe === true && record.kind !== "practice") {
+				parts.push(SELF_STUDY_FROM_ZERO_PROMPT);
+			}
+			const course = record.settings?.courseId ? getCourseById(record.settings.courseId) : undefined;
+			const skillsText = activeSkillsAppendix(course?.skillIds);
+			if (skillsText) parts.push(skillsText);
+			const vibeText = activeVibeAppendix();
+			if (vibeText) parts.push(vibeText);
+			const mistakesText = activeCourseMistakesAppendix(record.settings?.courseId);
+			if (mistakesText) parts.push(mistakesText);
+			return parts.length > 0 ? parts : undefined;
+		})(),
 	};
 	// PRACTICE BRANCH (owner design, 2026-10-04): a kind:"practice"
 	// session builds the practitioner from turn 1 — no prober→teacher

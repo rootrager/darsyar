@@ -172,6 +172,7 @@ function MeasuredQuestionPreview({ source }: { source: string }) {
 		>
 			<span data-preview-line className="absolute inset-x-0 top-1/2 flex min-w-0 -translate-y-1/2 items-center overflow-hidden">
 				<Streamdown
+					dir="auto"
 					mode="static"
 					plugins={previewPlugins}
 					components={previewComponents}

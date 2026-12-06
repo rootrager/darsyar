@@ -33,7 +33,7 @@ it("reading utilities consume the live appearance variable, not a baked Source S
 		assert.equal(rules(selector).length, 1, selector);
 		assert.match(rules(selector)[0]!, /font-family:\s*var\(--font-prose\);/);
 	}
-	assert.match(css, /--font-prose:\s*var\(--font-sans3\), ui-sans-serif, system-ui, sans-serif;/,
+	assert.match(css, /--font-prose:\s*var\(--font-sans3\), var\(--font-vazirmatn\), ui-sans-serif, system-ui, sans-serif;/,
 		"reset/unset retains the bundled default and its fallback stack");
 });
 

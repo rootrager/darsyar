@@ -32,6 +32,12 @@ export const PATHS = {
 	/** Debug artifacts (env-gated): data/debug/provider-events/<chatId>.jsonl
 	 * raw provider stream recordings (src/agent/provider-events.ts). */
 	debug: path.join(/* turbopackIgnore: true */ DATA_ROOT, "debug"),
+	/** User-installed Agent Skills (SKILL.md) and skill activation registry. */
+	skills: path.join(/* turbopackIgnore: true */ DATA_ROOT, "skills"),
+	/** SHA-256 cached Vision OCR outputs for scanned PDF pages. */
+	ocrCache: path.join(/* turbopackIgnore: true */ DATA_ROOT, "ocr-cache"),
+	/** Academic terms, courses, and analyzed handout Markdown files. */
+	courses: path.join(/* turbopackIgnore: true */ DATA_ROOT, "courses"),
 } as const;
 
 // ─── Models ────────────────────────────────────────────────────────────────

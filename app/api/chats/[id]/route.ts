@@ -54,8 +54,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
  */
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
-	if (!getChat(id)) return Response.json({ error: "Not found" }, { status: 404 });
-	const body = (await req.json().catch(() => null)) as { title?: unknown } | null;
+	const existing = getChat(id);
+	if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
+	const body = (await req.json().catch(() => null)) as { title?: unknown; skipProbe?: unknown } | null;
+	if (typeof body?.skipProbe === "boolean") {
+		const nextSettings = { ...(existing.settings ?? {}), skipProbe: body.skipProbe };
+		stores.chatStore.saveSettings(id, nextSettings);
+		if (typeof body.title !== "string") {
+			return Response.json({ skipProbe: body.skipProbe });
+		}
+	}
 	if (typeof body?.title !== "string" || body.title.trim() === "") {
 		return Response.json({ error: "title must be a non-empty string" }, { status: 400 });
 	}
